@@ -88,6 +88,14 @@ require __DIR__ . '/../src/header.php';
 <h1>Clientes</h1>
 <p><a class="btn" href="cliente_crear.php">+ Nuevo cliente</a></p>
 
+<p>
+    <a class="btn" href="cliente_crear.php">+ Nuevo cliente</a>
+    <a class="btn secundario"
+       href="clientes_exportar.php?<?= htmlspecialchars(http_build_query(array_diff_key($_GET, ['pagina' => 1]))) ?>">
+        ⬇ Exportar CSV
+    </a>
+</p>
+
 <form method="GET" class="filtros">
     <input type="text" name="q" placeholder="Buscar por nombre, email o empresa"
            value="<?= htmlspecialchars($q) ?>">
