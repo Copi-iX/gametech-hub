@@ -1,44 +1,13 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/clientes_filtros.php';
 requerir_login();
 
 $pdo = conectar();
 
-$estados  = ['prospecto', 'cliente', 'inactivo'];
-$origenes = ['web', 'referido', 'redes', 'tienda', 'otro'];
-
-// Mismos filtros que clientes.php
-$q      = trim($_GET['q'] ?? '');
-$estado = $_GET['estado'] ?? '';
-$origen = $_GET['origen'] ?? '';
-if (!in_array($estado, $estados, true))  $estado = '';
-if (!in_array($origen, $origenes, true)) $origen = '';
-
-$condiciones = [];
-$params = [];
-
-// El vendedor solo exporta lo suyo
-if (!es_admin()) {
-    $condiciones[] = 'c.usuario_id = :propio';
-    $params[':propio'] = usuario_actual()['id'];
-}
-if ($q !== '') {
-    $condiciones[] = '(c.nombre LIKE :q1 OR c.email LIKE :q2 OR c.empresa LIKE :q3)';
-    $like = '%' . addcslashes($q, '%_\\') . '%';
-    $params[':q1'] = $like;
-    $params[':q2'] = $like;
-    $params[':q3'] = $like;
-}
-if ($estado !== '') {
-    $condiciones[] = 'c.estado = :estado';
-    $params[':estado'] = $estado;
-}
-if ($origen !== '') {
-    $condiciones[] = 'c.origen = :origen';
-    $params[':origen'] = $origen;
-}
-$donde = $condiciones ? ' WHERE ' . implode(' AND ', $condiciones) : '';
+$f = filtros_clientes($_GET);
+[$donde, $params] = where_clientes($f);
 
 $stmt = $pdo->prepare(
     'SELECT c.id, c.nombre, c.email, c.telefono, c.empresa, c.estado, c.origen,
@@ -65,7 +34,7 @@ header('Content-Disposition: attachment; filename="' . $archivo . '"');
 header('Cache-Control: no-store');
 
 $salida = fopen('php://output', 'w');
-fwrite($salida, "\xEF\xBB\xBF");   // BOM: Excel reconoce las tildes y la ñ
+fwrite($salida, "\xEF\xBB\xBF");   // BOM para tildes y ñ en Excel
 
 $encabezados = ['ID', 'Nombre', 'Email', 'Teléfono', 'Empresa', 'Estado', 'Origen'];
 if (es_admin()) $encabezados[] = 'Vendedor';

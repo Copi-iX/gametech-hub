@@ -1,48 +1,14 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/clientes_filtros.php';
 requerir_login();
 
 $pdo = conectar();
 
-$estados  = ['prospecto', 'cliente', 'inactivo'];
-$origenes = ['web', 'referido', 'redes', 'tienda', 'otro'];
-
-// Valores que vienen de la URL (método GET)
-$q      = trim($_GET['q'] ?? '');
-$estado = $_GET['estado'] ?? '';
-$origen = $_GET['origen'] ?? '';
-
-// Lista blanca: si el valor no es válido, se ignora el filtro
-if (!in_array($estado, $estados, true))  $estado = '';
-if (!in_array($origen, $origenes, true)) $origen = '';
-
-$condiciones = [];
-$params = [];
-
-// El vendedor solo ve lo suyo
-if (!es_admin()) {
-    $condiciones[] = 'c.usuario_id = :propio';
-    $params[':propio'] = usuario_actual()['id'];
-}
-
-if ($q !== '') {
-    $condiciones[] = '(c.nombre LIKE :q1 OR c.email LIKE :q2 OR c.empresa LIKE :q3)';
-    $like = '%' . addcslashes($q, '%_\\') . '%';
-    $params[':q1'] = $like;
-    $params[':q2'] = $like;
-    $params[':q3'] = $like;
-}
-if ($estado !== '') {
-    $condiciones[] = 'c.estado = :estado';
-    $params[':estado'] = $estado;
-}
-if ($origen !== '') {
-    $condiciones[] = 'c.origen = :origen';
-    $params[':origen'] = $origen;
-}
-
-$donde = $condiciones ? ' WHERE ' . implode(' AND ', $condiciones) : '';
+$f = filtros_clientes($_GET);
+[$donde, $params] = where_clientes($f);
+$hayFiltros = ($f['q'] !== '' || $f['estado'] !== '' || $f['origen'] !== '');
 
 // 1. Total de resultados
 $stmt = $pdo->prepare('SELECT COUNT(*) FROM clientes c' . $donde);
@@ -52,7 +18,6 @@ $totalClientes = (int)$stmt->fetchColumn();
 // 2. Paginación
 $porPagina    = 10;
 $totalPaginas = max(1, (int)ceil($totalClientes / $porPagina));
-
 $pagina = filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT) ?: 1;
 $pagina = min(max(1, $pagina), $totalPaginas);
 $offset = ($pagina - 1) * $porPagina;
@@ -67,27 +32,18 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $clientes = $stmt->fetchAll();
 
-$hayFiltros = ($q !== '' || $estado !== '' || $origen !== '');
-
 // Construye una URL conservando los filtros actuales
 function url_pagina(int $n): string
 {
     $query = $_GET;
     $query['pagina'] = $n;
     return 'clientes.php?' . http_build_query($query);
-    
 }
 
 $titulo = 'Clientes';
 require __DIR__ . '/../src/header.php';
-
-
 ?>
-
-
 <h1>Clientes</h1>
-<p><a class="btn" href="cliente_crear.php">+ Nuevo cliente</a></p>
-
 <p>
     <a class="btn" href="cliente_crear.php">+ Nuevo cliente</a>
     <a class="btn secundario"
@@ -98,19 +54,19 @@ require __DIR__ . '/../src/header.php';
 
 <form method="GET" class="filtros">
     <input type="text" name="q" placeholder="Buscar por nombre, email o empresa"
-           value="<?= htmlspecialchars($q) ?>">
+           value="<?= htmlspecialchars($f['q']) ?>">
 
     <select name="estado">
         <option value="">Todos los estados</option>
-        <?php foreach ($estados as $op): ?>
-            <option value="<?= $op ?>" <?= $estado === $op ? 'selected' : '' ?>><?= ucfirst($op) ?></option>
+        <?php foreach (CLIENTES_ESTADOS as $op): ?>
+            <option value="<?= $op ?>" <?= $f['estado'] === $op ? 'selected' : '' ?>><?= ucfirst($op) ?></option>
         <?php endforeach; ?>
     </select>
 
     <select name="origen">
         <option value="">Todos los orígenes</option>
-        <?php foreach ($origenes as $op): ?>
-            <option value="<?= $op ?>" <?= $origen === $op ? 'selected' : '' ?>><?= ucfirst($op) ?></option>
+        <?php foreach (CLIENTES_ORIGENES as $op): ?>
+            <option value="<?= $op ?>" <?= $f['origen'] === $op ? 'selected' : '' ?>><?= ucfirst($op) ?></option>
         <?php endforeach; ?>
     </select>
 
@@ -128,26 +84,25 @@ require __DIR__ . '/../src/header.php';
     <tr>
         <th>Nombre</th><th>Email</th><th>Teléfono</th>
         <th>Empresa</th><th>Estado</th><th>Origen</th>
-<?php if (es_admin()): ?><th>Vendedor</th><?php endif; ?>
-    <th>Próximo contacto</th>
-    
-<th>Acciones</th>
+        <?php if (es_admin()): ?><th>Vendedor</th><?php endif; ?>
+        <th>Próximo contacto</th>
+        <th>Acciones</th>
     </tr>
     <?php if (empty($clientes)): ?>
-        <tr><td colspan="8">No se encontraron clientes con esos criterios.</td></tr>
+        <tr><td colspan="<?= es_admin() ? 9 : 8 ?>">No se encontraron clientes con esos criterios.</td></tr>
     <?php endif; ?>
     <?php foreach ($clientes as $c): ?>
         <tr>
-            <td><?= etiqueta_seguimiento($c['proximo_contacto']) ?></td>
             <td><a href="cliente.php?id=<?= $c['id'] ?>"><?= htmlspecialchars($c['nombre']) ?></a></td>
             <td><?= htmlspecialchars($c['email']) ?></td>
             <td><?= htmlspecialchars($c['telefono'] ?? '') ?></td>
             <td><?= htmlspecialchars($c['empresa'] ?? '') ?></td>
             <td><span class="badge <?= $c['estado'] ?>"><?= htmlspecialchars($c['estado']) ?></span></td>
             <td><?= htmlspecialchars($c['origen']) ?></td>
-<?php if (es_admin()): ?>
-    <td><?= htmlspecialchars($c['vendedor'] ?? 'Sin asignar') ?></td>
-<?php endif; ?>
+            <?php if (es_admin()): ?>
+                <td><?= htmlspecialchars($c['vendedor'] ?? 'Sin asignar') ?></td>
+            <?php endif; ?>
+            <td><?= etiqueta_seguimiento($c['proximo_contacto']) ?></td>
             <td>
                 <a href="cliente_editar.php?id=<?= $c['id'] ?>">Editar</a>
                 <form method="POST" action="cliente_borrar.php" style="display:inline"
