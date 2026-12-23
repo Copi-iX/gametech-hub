@@ -11,3 +11,4 @@ clientes, oportunidades, seguimientos, usuarios con roles y dashboard.
    GRANT SELECT, INSERT, UPDATE, DELETE ON gametech.* TO 'gametech_app'@'localhost';
 4. Crea la carpeta `logs/`.
 5. Ejecuta `php -S localhost:8000 -t public`.
+6. Crea el primer administrador: `php database/crear_admin.php`
