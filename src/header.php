@@ -45,7 +45,7 @@ function etiqueta_seguimiento(?string $fecha): string
             <?= enlace_menu('dashboard.php', '📊 Dashboard') ?>
             <?= enlace_menu('clientes.php', '👥 Clientes', ['cliente.php', 'cliente_crear.php', 'cliente_editar.php']) ?>
             <?= enlace_menu('oportunidades.php', '💰 Oportunidades', ['oportunidad_crear.php']) ?>
-            <?= enlace_menu('index.php', '🖥️ Productos', ['crear.php']) ?>
+            <?= enlace_menu('index.php', '🖥️ Productos', ['crear.php', 'producto_editar.php']) ?>
             <?php if (usuario_actual()['rol'] === 'admin'): ?>
     <?= enlace_menu('usuarios.php', '🔐 Usuarios', ['usuario_crear.php', 'usuario_editar.php']) ?>
 <?php endif; ?>
