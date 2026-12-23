@@ -17,9 +17,9 @@ $etapa  = $_POST['etapa'] ?? '';
 if ($id && in_array($etapa, $etapas, true)) {
     $pdo = conectar();
     if (!puede_ver_oportunidad($pdo, $id)) {
-    http_response_code(404);
-    die('Oportunidad no encontrada.');
-}
+        http_response_code(404);
+        die('Oportunidad no encontrada.');
+    }
     $stmt = $pdo->prepare('UPDATE oportunidades SET etapa = :etapa WHERE id = :id');
     $stmt->execute([':etapa' => $etapa, ':id' => $id]);
 }

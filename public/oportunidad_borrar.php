@@ -15,9 +15,9 @@ $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 if ($id) {
     $pdo = conectar();
     if (!puede_ver_oportunidad($pdo, $id)) {
-    http_response_code(404);
-    die('Oportunidad no encontrada.');
-}
+        http_response_code(404);
+        die('Oportunidad no encontrada.');
+    }
     $stmt = $pdo->prepare('DELETE FROM oportunidades WHERE id = :id');
     $stmt->execute([':id' => $id]);
 }

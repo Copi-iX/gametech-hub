@@ -3,7 +3,6 @@ require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
 requerir_login();
 
-// Solo se permite borrar por POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: clientes.php');
     exit;

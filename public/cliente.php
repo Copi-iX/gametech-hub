@@ -21,6 +21,8 @@ $tipos = ['llamada', 'correo', 'whatsapp', 'reunion', 'nota'];
 $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verificar_csrf();
+
     $tipo    = $_POST['tipo'] ?? '';
     $detalle = trim($_POST['detalle'] ?? '');
 

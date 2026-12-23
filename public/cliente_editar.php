@@ -24,6 +24,8 @@ $errores  = [];
 $datos = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $cliente;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verificar_csrf();
+
     $nombre   = trim($_POST['nombre'] ?? '');
     $email    = trim($_POST['email'] ?? '');
     $telefono = trim($_POST['telefono'] ?? '');
@@ -104,6 +106,7 @@ require __DIR__ . '/../src/header.php';
 <?php endforeach; ?>
 
 <form method="POST" class="formulario">
+    <input type="hidden" name="csrf" value="<?= token_csrf() ?>">
     <p><label>Nombre: <input type="text" name="nombre" value="<?= htmlspecialchars($datos['nombre'] ?? '') ?>"></label></p>
     <p><label>Email: <input type="email" name="email" value="<?= htmlspecialchars($datos['email'] ?? '') ?>"></label></p>
     <p><label>Teléfono: <input type="text" name="telefono" value="<?= htmlspecialchars($datos['telefono'] ?? '') ?>"></label></p>
