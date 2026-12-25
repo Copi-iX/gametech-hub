@@ -1,0 +1,14 @@
+{
+    "name": "luis/gametech-hub",
+    "type": "project",
+    "authors": [
+        {
+            "name": "Luis Mejia",
+            "email": "pariguanmejia.luis@gmail.com"
+        }
+    ],
+    "require": {},
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    }
+}

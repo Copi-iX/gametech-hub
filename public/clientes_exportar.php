@@ -3,6 +3,8 @@ require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
 require __DIR__ . '/../src/clientes_filtros.php';
 require __DIR__ . '/../src/auditoria.php';
+require __DIR__ . '/../src/csv.php';
+
 requerir_login();
 
 $pdo = conectar();

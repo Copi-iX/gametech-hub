@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/clientes_filtros.php';   // CLIENTES_ESTADOS y CLIENTES_ORIGENES
+require_once __DIR__ . '/fechas.php';
 
 // Lee y limpia los datos del formulario
 function datos_cliente_desde_post(array $p): array
