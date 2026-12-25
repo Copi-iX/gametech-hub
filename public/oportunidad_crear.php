@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_login();
 
 $pdo = conectar();
@@ -42,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $pdo->prepare(
             'INSERT INTO oportunidades (cliente_id, producto_id, titulo, valor, etapa)
              VALUES (:cliente_id, :producto_id, :titulo, :valor, :etapa)'
+             
         );
         $stmt->execute([
             ':cliente_id'  => $clienteId,
@@ -50,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ':valor'       => $valor,
             ':etapa'       => $etapa,
         ]);
+        auditar('crear', 'oportunidad', (int)$pdo->lastInsertId(), $tituloOp);
         header('Location: oportunidades.php');
         exit;
     }

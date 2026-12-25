@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_login();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -23,6 +24,6 @@ if ($id && in_array($etapa, $etapas, true)) {
     $stmt = $pdo->prepare('UPDATE oportunidades SET etapa = :etapa WHERE id = :id');
     $stmt->execute([':etapa' => $etapa, ':id' => $id]);
 }
-
+auditar('editar', 'oportunidad', $id, 'Etapa: ' . $etapa);
 header('Location: oportunidades.php');
 exit;

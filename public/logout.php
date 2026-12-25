@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 
 iniciar_sesion_segura();
 

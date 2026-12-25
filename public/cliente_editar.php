@@ -1,12 +1,11 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
+require __DIR__ . '/../src/clientes_form.php';
 requerir_login();
 
 $pdo = conectar();
-$vendedores = es_admin()
-    ? $pdo->query('SELECT id, nombre FROM usuarios ORDER BY nombre')->fetchAll()
-    : [];
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id) {
@@ -14,79 +13,63 @@ if (!$id) {
     exit;
 }
 
-$cliente = obtener_cliente_permitido($pdo, $id);
+$cliente = obtener_cliente_permitido($pdo, $id);   // 404 si no existe o no es suyo
 
-$estados  = ['prospecto', 'cliente', 'inactivo'];
-$origenes = ['web', 'referido', 'redes', 'tienda', 'otro'];
-$errores  = [];
+$vendedores = es_admin()
+    ? $pdo->query('SELECT id, nombre FROM usuarios ORDER BY nombre')->fetchAll()
+    : [];
 
-// Si se envió el formulario, mostramos lo enviado; si no, los datos de la BD
-$datos = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $cliente;
+$errores = [];
+$datos   = $cliente;   // la primera vez se muestra lo que hay en la base
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verificar_csrf();
 
-    $nombre   = trim($_POST['nombre'] ?? '');
-    $email    = trim($_POST['email'] ?? '');
-    $telefono = trim($_POST['telefono'] ?? '');
-    $empresa  = trim($_POST['empresa'] ?? '');
-    $estado   = $_POST['estado'] ?? '';
-    $origen   = $_POST['origen'] ?? '';
-    $notas    = trim($_POST['notas'] ?? '');
-    $proximo = trim($_POST['proximo_contacto'] ?? '');
+    $datos = datos_cliente_desde_post($_POST);
+    if (!es_admin()) {
+        $datos['usuario_id'] = (int)$cliente['usuario_id'];   // un vendedor no cambia el propietario
+    }
 
-    if ($nombre === '') $errores[] = 'El nombre es obligatorio.';
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errores[] = 'El email no es válido.';
-    if (!in_array($estado, $estados, true))  $errores[] = 'Estado no válido.';
-    if (!in_array($origen, $origenes, true)) $errores[] = 'Origen no válido.';
-    if ($proximo !== '' && !fecha_valida($proximo)) $errores[] = 'La fecha de próximo contacto no es válida.';
-
-    $nuevoVendedor = null;
-if (es_admin()) {
-    $nuevoVendedor = filter_input(INPUT_POST, 'usuario_id', FILTER_VALIDATE_INT);
-    $idsValidos = array_map('intval', array_column($vendedores, 'id'));
-    if (!in_array($nuevoVendedor, $idsValidos, true)) $errores[] = 'Vendedor no válido.';
-}
+    $ids     = array_map('intval', array_column($vendedores, 'id'));
+    $errores = validar_cliente($datos, es_admin(), $ids);
 
     if (empty($errores)) {
+        $set = 'nombre = :nombre, email = :email, telefono = :telefono, empresa = :empresa,
+                estado = :estado, origen = :origen, notas = :notas, proximo_contacto = :proximo';
+        $params = [
+            ':nombre'   => $datos['nombre'],
+            ':email'    => $datos['email'],
+            ':telefono' => $datos['telefono'] ?: null,
+            ':empresa'  => $datos['empresa'] ?: null,
+            ':estado'   => $datos['estado'],
+            ':origen'   => $datos['origen'],
+            ':notas'    => $datos['notas'] ?: null,
+            ':proximo'  => $datos['proximo_contacto'] ?: null,
+            ':id'       => $id,
+        ];
+
+        // Solo el admin puede cambiar el vendedor: se agrega la columna y su parámetro juntos
+        if (es_admin()) {
+            $set .= ', usuario_id = :vendedor';
+            $params[':vendedor'] = $datos['usuario_id'];
+        }
+
         try {
-    $stmt = $pdo->prepare(
-    'UPDATE clientes
-     SET nombre = :nombre, email = :email, telefono = :telefono,
-         empresa = :empresa, estado = :estado, origen = :origen,
-         notas = :notas, proximo_contacto = :proximo
-     WHERE id = :id'
-);
-$stmt->execute([
-    ':nombre'   => $nombre,
-    ':email'    => $email,
-    ':telefono' => $telefono ?: null,
-    ':empresa'  => $empresa ?: null,
-    ':estado'   => $estado,
-    ':origen'   => $origen,
-    ':notas'    => $notas ?: null,
-    ':proximo'  => $proximo ?: null,
-    ':id'       => $id,
-]);
+            $stmt = $pdo->prepare('UPDATE clientes SET ' . $set . ' WHERE id = :id');
+            $stmt->execute($params);
 
-    // El vendedor solo lo cambia un admin, en una consulta aparte
-    if (es_admin()) {
-        $stmt = $pdo->prepare('UPDATE clientes SET usuario_id = :v WHERE id = :id');
-        $stmt->execute([
-            ':v'  => $nuevoVendedor,
-            ':id' => $id,
-        ]);
-    }
+            // Qué campos cambiaron (sin guardar su contenido)
+            $cambios = [];
+            foreach (['nombre', 'email', 'telefono', 'empresa', 'estado', 'origen', 'notas', 'proximo_contacto'] as $campo) {
+                if ((string)($cliente[$campo] ?? '') !== (string)$datos[$campo]) $cambios[] = $campo;
+            }
+            if ((int)$cliente['usuario_id'] !== (int)$datos['usuario_id']) $cambios[] = 'vendedor';
 
-    header('Location: cliente.php?id=' . $id);
-    exit;
-} catch (PDOException $e) {
-    if ($e->getCode() === '23000') {
-        $errores[] = 'Ya existe otro cliente con ese email.';
-    } else {
-        throw $e;
-    }
-} catch (PDOException $e) {
+            auditar('editar', 'cliente', $id, $cambios ? 'Cambió: ' . implode(', ', $cambios) : 'Sin cambios');
+
+            header('Location: cliente.php?id=' . $id);
+            exit;
+        } catch (PDOException $e) {
             if ($e->getCode() === '23000') {
                 $errores[] = 'Ya existe otro cliente con ese email.';
             } else {
@@ -107,38 +90,8 @@ require __DIR__ . '/../src/header.php';
 
 <form method="POST" class="formulario">
     <input type="hidden" name="csrf" value="<?= token_csrf() ?>">
-    <p><label>Nombre: <input type="text" name="nombre" value="<?= htmlspecialchars($datos['nombre'] ?? '') ?>"></label></p>
-    <p><label>Email: <input type="email" name="email" value="<?= htmlspecialchars($datos['email'] ?? '') ?>"></label></p>
-    <p><label>Teléfono: <input type="text" name="telefono" value="<?= htmlspecialchars($datos['telefono'] ?? '') ?>"></label></p>
-    <p><label>Empresa: <input type="text" name="empresa" value="<?= htmlspecialchars($datos['empresa'] ?? '') ?>"></label></p>
-    <p><label>Estado:
-        <select name="estado">
-            <?php foreach ($estados as $op): ?>
-                <option value="<?= $op ?>" <?= ($datos['estado'] ?? '') === $op ? 'selected' : '' ?>><?= ucfirst($op) ?></option>
-            <?php endforeach; ?>
-        </select></label></p>
-    <p><label>Origen:
-        <select name="origen">
-            <?php foreach ($origenes as $op): ?>
-                <option value="<?= $op ?>" <?= ($datos['origen'] ?? '') === $op ? 'selected' : '' ?>><?= ucfirst($op) ?></option>
-            <?php endforeach; ?>
-        </select></label></p>
-        <?php if (es_admin()): ?>
-    <p><label>Vendedor responsable:
-        <select name="usuario_id">
-            <?php foreach ($vendedores as $v): ?>
-                <option value="<?= $v['id'] ?>"
-                    <?= (int)($datos['usuario_id'] ?? 0) === (int)$v['id'] ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($v['nombre']) ?>
-                </option>
-            <?php endforeach; ?>
-        </select></label></p>
-<?php endif; ?>
-    <p><label>Notas:<br><textarea name="notas"><?= htmlspecialchars($datos['notas'] ?? '') ?></textarea></label></p>
-    <p><label>Próximo contacto (opcional):
-    <input type="date" name="proximo_contacto" value="<?= htmlspecialchars($datos['proximo_contacto'] ?? '') ?>"></label></p>
-    
+    <?php require __DIR__ . '/../src/cliente_campos.php'; ?>
     <button type="submit">Guardar cambios</button>
-    <a class="btn secundario" href="...">Cancelar</a>
+    <a class="btn secundario" href="cliente.php?id=<?= $id ?>">Cancelar</a>
 </form>
 <?php require __DIR__ . '/../src/footer.php'; ?>

@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_admin();
 
 $roles   = ['admin', 'vendedor'];
@@ -34,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':hash'   => password_hash($password, PASSWORD_DEFAULT),
                 ':rol'    => $rol,
             ]);
+            auditar('crear', 'usuario', (int)$pdo->lastInsertId(), $email . ' (' . $rol . ')');
             header('Location: usuarios.php');
             exit;
         } catch (PDOException $e) {

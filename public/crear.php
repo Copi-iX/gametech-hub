@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_admin();
 
 $errores = [];
@@ -32,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ':stock'       => $stock,
             ':descripcion' => $descripcion ?: null,
         ]);
+        auditar('crear', 'producto', (int)$pdo->lastInsertId(), $nombre);
         header('Location: index.php');
         exit;
     }

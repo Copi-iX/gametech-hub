@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_admin();
 
 $pdo = conectar();
@@ -65,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['usuario']['email']  = $email;
                 $_SESSION['usuario']['rol']    = $rol;
             }
-
+            auditar('editar', 'usuario', $id, $email . ' (' . $rol . ')');
             header('Location: usuarios.php');
             exit;
         } catch (PDOException $e) {

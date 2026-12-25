@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_login();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -21,6 +22,7 @@ if ($id) {
     $stmt = $pdo->prepare('DELETE FROM oportunidades WHERE id = :id');
     $stmt->execute([':id' => $id]);
 }
+    auditar('borrar', 'oportunidad', $id);
 
 header('Location: oportunidades.php');
 exit;

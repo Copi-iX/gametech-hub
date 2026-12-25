@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_admin();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -21,6 +22,6 @@ if ($id) {
         $stmt->execute([':id' => $id]);
     }
 }
-
+auditar('borrar', 'usuario', $id);
 header('Location: usuarios.php');
 exit;

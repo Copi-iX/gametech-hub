@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../config/database.php';
 require __DIR__ . '/../src/auth.php';
+require __DIR__ . '/../src/auditoria.php';
 requerir_admin();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -17,6 +18,6 @@ if ($id) {
     $stmt = $pdo->prepare('DELETE FROM productos WHERE id = :id');
     $stmt->execute([':id' => $id]);
 }
-
+auditar('borrar', 'producto', $id);
 header('Location: index.php');
 exit;
