@@ -1,35 +1,34 @@
-# PHPUnit
+# GameTech CRM
 
-[![Latest Stable Version](https://poser.pugx.org/phpunit/phpunit/v)](https://packagist.org/packages/phpunit/phpunit)
-[![CI Status](https://github.com/sebastianbergmann/phpunit/workflows/CI/badge.svg)](https://github.com/sebastianbergmann/phpunit/actions)
-[![codecov](https://codecov.io/gh/sebastianbergmann/phpunit/branch/9.6/graph/badge.svg)](https://codecov.io/gh/sebastianbergmann/phpunit)
+CRM en PHP y MySQL para una tienda de hardware y videojuegos.
 
-PHPUnit is a programmer-oriented testing framework for PHP. It is an instance of the xUnit architecture for unit testing frameworks.
+## Funciones
+- Clientes con historial de interacciones y seguimientos
+- Pipeline de oportunidades por etapas
+- Catálogo de productos (solo administradores)
+- Dashboard con métricas, filtros, paginación y exportación a CSV
+- Usuarios con roles (admin / vendedor) y permisos por cliente
+- Registro de auditoría
+- Seguridad: CSRF, sentencias preparadas, límite de intentos de login
 
-## Installation
+## Instalación local
+1. Instala XAMPP y arranca MySQL.
+2. En phpMyAdmin crea la base `gametech` (utf8mb4_unicode_ci) e importa `database/schema_completo.sql`.
+3. Crea el usuario de la app:
+   CREATE USER 'gametech_app'@'localhost' IDENTIFIED BY 'tu_clave';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON gametech.* TO 'gametech_app'@'localhost';
+4. Copia `config/config.example.git.php` a `config/config.php` y pon tus datos.
+5. Crea la carpeta `logs/`.
+6. Crea el primer administrador ejecutando esto en la terminal: `php database/crear_admin.php`
+7. Arranca el servidor: `php -S localhost:8000 -t public`
 
-We distribute a [PHP Archive (PHAR)](https://php.net/phar) that has all required (as well as some optional) dependencies of PHPUnit bundled in a single file:
+## Pruebas
+    composer install
+    vendor\bin\phpunit
 
-```bash
-$ wget https://phar.phpunit.de/phpunit-X.Y.phar
-
-$ php phpunit-X.Y.phar --version
-```
-
-Please replace `X.Y` with the version of PHPUnit you are interested in.
-
-Alternatively, you may use [Composer](https://getcomposer.org/) to download and install PHPUnit as well as its dependencies. Please refer to the [documentation](https://phpunit.de/documentation.html) for details on how to install PHPUnit.
-
-## Contribute
-
-Please refer to [CONTRIBUTING.md](https://github.com/sebastianbergmann/phpunit/blob/main/.github/CONTRIBUTING.md) for information on how to contribute to PHPUnit and its related projects.
-
-## List of Contributors
-
-Thanks to everyone who has contributed to PHPUnit! You can find a detailed list of contributors on every PHPUnit related package on GitHub. This list shows only the major components:
-
-* [PHPUnit](https://github.com/sebastianbergmann/phpunit/graphs/contributors)
-* [php-code-coverage](https://github.com/sebastianbergmann/php-code-coverage/graphs/contributors)
-
-A very special thanks to everyone who has contributed to the [documentation](https://github.com/sebastianbergmann/phpunit-documentation-english/graphs/contributors).
-
+## Estructura
+- `public/`: páginas accesibles desde el navegador
+- `src/`: lógica compartida (auth, filtros, validaciones, auditoría)
+- `config/`: configuración (`config.php` no se sube a Git)
+- `database/`: esquema SQL
+- `tests/`: pruebas PHPUnit
